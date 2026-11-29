@@ -1,0 +1,5 @@
+# Shell-Skripte immer mit LF, Windows-Skripte mit CRLF (sonst startet mvnw unter Linux/macOS nicht)
+* text=auto
+backend/mvnw text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf

@@ -1,0 +1,29 @@
+# Backend (Maven)
+backend/target/
+backend/data/
+data/
+*.mv.db
+*.trace.db
+
+# Frontend-Build landet im Backend und wird beim Bauen neu erzeugt
+backend/src/main/resources/static/
+
+# Frontend (Node)
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# IDE und System
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Lokale Einstellungen von Claude Code
+.claude/settings.local.json
+
+# Logs und lokale Umgebungsdateien
+*.log
+.env
+.env.*
