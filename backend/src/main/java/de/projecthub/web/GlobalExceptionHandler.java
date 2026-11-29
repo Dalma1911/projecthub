@@ -5,9 +5,15 @@ import de.projecthub.service.ConflictException;
 import de.projecthub.service.ForbiddenException;
 import de.projecthub.service.NotFoundException;
 import de.projecthub.web.dto.ApiError;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -18,6 +24,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -79,8 +86,21 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.METHOD_NOT_ALLOWED, "Diese Methode wird nicht unterstützt.", Map.of());
     }
 
+    /**
+     * Unbekannte Adresse. Ruft jemand im Browser eine Seite auf, die es nicht gibt (z. B. /gibtsnicht),
+     * liefert der Server die React-App mit Status 404 aus. React Router zeigt dann die Seite
+     * „Seite nicht gefunden“ statt einer JSON-Antwort. API-Aufrufe und fehlende Dateien
+     * (z. B. /assets/fehlt.js) bekommen weiterhin das JSON-Fehlerformat.
+     */
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ApiError> handleNoResource(NoResourceFoundException ex) {
+    public ResponseEntity<ApiError> handleNoResource(NoResourceFoundException ex, HttpServletRequest request,
+                                                     HttpServletResponse response) throws ServletException, IOException {
+        if (isPageRequest(request)) {
+            response.setStatus(HttpStatus.NOT_FOUND.value());
+            request.getRequestDispatcher("/index.html").forward(request, response);
+            // Die Antwort ist durch die Weiterleitung schon geschrieben
+            return null;
+        }
         return build(HttpStatus.NOT_FOUND, "Nicht gefunden.", Map.of());
     }
 
@@ -89,6 +109,20 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleUnexpected(Exception ex) {
         log.error("Unerwarteter Fehler", ex);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Ein interner Fehler ist aufgetreten.", Map.of());
+    }
+
+    /**
+     * Seitenaufruf im Browser: GET, nicht unter /api, ohne Dateiendung im letzten Pfadteil
+     * und mit HTML im Accept-Header (den schickt der Browser beim Aufruf einer Adresse mit).
+     */
+    private static boolean isPageRequest(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        String lastSegment = path.substring(path.lastIndexOf('/') + 1);
+        String accept = request.getHeader(HttpHeaders.ACCEPT);
+        return HttpMethod.GET.matches(request.getMethod())
+                && !path.equals("/api") && !path.startsWith("/api/")
+                && !lastSegment.contains(".")
+                && accept != null && accept.contains(MediaType.TEXT_HTML_VALUE);
     }
 
     private static Map<String, String> fieldMap(String field, String message) {
