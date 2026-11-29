@@ -99,7 +99,7 @@ Beim ersten Start werden erfundene Demo-Daten angelegt. Passwort für alle Konte
 
 ```powershell
 cd backend
-.\mvnw.cmd test              # 62 Tests: Unit, Persistenz, API mit Security
+.\mvnw.cmd test              # 67 Tests: Unit, Persistenz, API mit Security, Auslieferung der Seiten
 
 cd ..\frontend
 npm test                     # 52 Tests: Logik, API-Client, Komponenten, Login
