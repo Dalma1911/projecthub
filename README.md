@@ -36,33 +36,49 @@ Die Sicherheit wird serverseitig auf drei Ebenen geprüft: URL-Regeln, `@PreAuth
 ## Starten
 
 Voraussetzungen: **JDK 21** und **Node.js (LTS)**. Maven muss nicht installiert sein, der Maven Wrapper liegt im Repository.
+Beim ersten Start lädt der Wrapper Maven und alle Bibliotheken herunter, das dauert einige Minuten.
+
+Die Befehle beginnen im Hauptordner des Repositorys und sind für **Windows (PowerShell oder Eingabeaufforderung)** geschrieben.
+Unter Linux, macOS oder in Git Bash steht `./mvnw` statt `.\mvnw.cmd` und `/` statt `\` in Pfaden.
 
 ### Variante A: ein Server (Abnahme)
 
-```bash
+```powershell
 cd frontend
 npm install
-npm run build          # schreibt das Frontend nach backend/src/main/resources/static
+npm run build                # schreibt das Frontend nach backend/src/main/resources/static
 
-cd ../backend
-./mvnw spring-boot:run # Windows: mvnw.cmd spring-boot:run
+cd ..\backend
+.\mvnw.cmd spring-boot:run
 ```
 
 Danach im Browser: <http://localhost:8080>
 
 ### Variante B: Entwicklung (zwei Terminals)
 
-```bash
-cd backend  && ./mvnw spring-boot:run   # API auf http://localhost:8080
-cd frontend && npm install && npm run dev  # Oberfläche auf http://localhost:5173 (Proxy auf /api)
+```powershell
+# Terminal 1: API auf http://localhost:8080
+cd backend
+.\mvnw.cmd spring-boot:run
+
+# Terminal 2: Oberfläche auf http://localhost:5173 (Vite leitet /api an das Backend weiter)
+cd frontend
+npm install
+npm run dev
 ```
 
 ### PostgreSQL statt H2
 
-```bash
-export DB_URL=jdbc:postgresql://localhost:5432/projecthub DB_USER=projecthub DB_PASSWORD=...
-./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+```powershell
+$env:DB_URL = "jdbc:postgresql://localhost:5432/projecthub"
+$env:DB_USER = "projecthub"
+$env:DB_PASSWORD = "..."
+cd backend
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=postgres"
 ```
+
+Die Anführungszeichen um das `-D`-Argument sind in PowerShell nötig, sonst trennt PowerShell es am Punkt.
+Unter Linux und macOS: `export DB_URL=… DB_USER=… DB_PASSWORD=…`, danach `./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres`.
 
 Die H2-Datenbank liegt in `backend/data/`. Zum Zurücksetzen auf die Demo-Daten den Ordner löschen und neu starten.
 
@@ -81,9 +97,12 @@ Beim ersten Start werden erfundene Demo-Daten angelegt. Passwort für alle Konte
 
 ## Tests
 
-```bash
-cd backend  && ./mvnw test   # 62 Tests: Unit, Persistenz, API mit Security
-cd frontend && npm test      # 52 Tests: Logik, API-Client, Komponenten, Login
+```powershell
+cd backend
+.\mvnw.cmd test              # 62 Tests: Unit, Persistenz, API mit Security
+
+cd ..\frontend
+npm test                     # 52 Tests: Logik, API-Client, Komponenten, Login
 ```
 
 ## REST-API (Kurzfassung)
